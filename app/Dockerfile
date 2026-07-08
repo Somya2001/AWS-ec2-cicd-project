@@ -1,20 +1,19 @@
-# Use lightweight Python image
 FROM python:3.11-alpine
 
-# Set working directory
+# Install system dependencies for psutil
+RUN apk add --no-cache gcc musl-dev linux-headers
+
 WORKDIR /app
 
-# Copy requirements first (better caching)
 COPY requirements.txt .
-
-# Install dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy app code
 COPY . .
 
-# Expose port
+# Add build time as environment variable
+ARG DEPLOY_TIME
+ENV DEPLOY_TIME=$DEPLOY_TIME
+
 EXPOSE 5000
 
-# Run with gunicorn (production server)
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "app:app"]
